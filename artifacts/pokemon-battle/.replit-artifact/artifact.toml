@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Pokemon Battle Simulator"
+version = "1.0.0"
+id = "artifacts/pokemon-battle"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26159
+
+[services.development]
+run = "pnpm --filter @workspace/pokemon-battle run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pokemon-battle", "run", "build" ]
+publicDir = "artifacts/pokemon-battle/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26159"
+BASE_PATH = "/"
