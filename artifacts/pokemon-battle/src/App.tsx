@@ -211,7 +211,7 @@ function HomeScreen({ currentUser, onLogin, onCreateAccount, onLogout, onTeamBui
       <header className="border-b border-border bg-card/80 backdrop-blur-sm px-6 py-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-xl font-bold text-primary tracking-tight">⚡ Pokemon Battle Simulator</span>
+            <span className="text-xl text-primary tracking-tight font-black"> Pokemon Battle Simulator</span>
             <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Gen I–VIII</span>
           </div>
           <div className="flex items-center gap-2">
@@ -235,7 +235,6 @@ function HomeScreen({ currentUser, onLogin, onCreateAccount, onLogout, onTeamBui
           </div>
         </div>
       </header>
-
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="max-w-4xl w-full text-center space-y-8">
           <div>
