@@ -525,9 +525,10 @@ interface TeamBuilderProps {
   currentUser?: string | null;
   onSaveTeam?: (team: SavedTeam) => void;
   purpose?: "battle" | "manage";
+  showOpponentSelector?: boolean;
 }
 
-export function TeamBuilder({ onStartBattle, onBack, savedTeams = [], currentUser = null, onSaveTeam, purpose = "battle" }: TeamBuilderProps) {
+export function TeamBuilder({ onStartBattle, onBack, savedTeams = [], currentUser = null, onSaveTeam, purpose = "battle", showOpponentSelector = false }: TeamBuilderProps) {
   const [mode, setMode] = useState<"player" | "opponent">("player");
   const [playerTeam, setPlayerTeam] = useState<(EditedPokemon | null)[]>([null, null, null, null, null, null]);
   const [opponentTeam, setOpponentTeam] = useState<(EditedPokemon | null)[]>([null, null, null, null, null, null]);
@@ -645,6 +646,12 @@ export function TeamBuilder({ onStartBattle, onBack, savedTeams = [], currentUse
             className={`px-3 py-1.5 transition-colors cursor-pointer ${mode === "player" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             Seu Time ({playerPokemon.length}/6)
           </button>
+          {showOpponentSelector && (
+            <button onClick={() => setMode("opponent")}
+              className={`px-3 py-1.5 transition-colors cursor-pointer ${mode === "opponent" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"}`}>
+              Oponente ({opponentPokemon.length}/6)
+            </button>
+          )}
         </div>
 
         <div className="ml-2 flex items-center gap-1">

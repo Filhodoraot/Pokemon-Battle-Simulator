@@ -140,6 +140,7 @@ function AppContent() {
     return (
       <TeamBuilder
         purpose="battle"
+        showOpponentSelector
         currentUser={currentUser}
         savedTeams={activeUser?.teams ?? []}
         onSaveTeam={handleSaveTeam}
