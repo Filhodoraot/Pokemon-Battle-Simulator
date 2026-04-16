@@ -645,10 +645,6 @@ export function TeamBuilder({ onStartBattle, onBack, savedTeams = [], currentUse
             className={`px-3 py-1.5 transition-colors cursor-pointer ${mode === "player" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             Seu Time ({playerPokemon.length}/6)
           </button>
-          <button onClick={() => setMode("opponent")}
-            className={`px-3 py-1.5 transition-colors cursor-pointer ${mode === "opponent" ? "bg-red-600 text-white" : "text-muted-foreground hover:text-foreground"}`}>
-            Oponente ({opponentPokemon.length}/6)
-          </button>
         </div>
 
         <div className="ml-2 flex items-center gap-1">
