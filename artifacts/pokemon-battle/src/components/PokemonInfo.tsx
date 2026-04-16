@@ -11,10 +11,14 @@ interface PokemonInfoProps {
 export function PokemonInfo({ pokemon, side }: PokemonInfoProps) {
   const isPlayer = side === "player";
   const hpPct = (pokemon.currentHp / pokemon.maxHp) * 100;
+  const item = pokemon.item && pokemon.item !== "none" ? pokemon.item : "Sem item";
+  const ability = pokemon.ability ?? "Não informada";
+  const speedMin = Math.floor(((2 * pokemon.baseStats.speed) * pokemon.level / 100) + 5);
+  const speedMax = Math.floor(Math.floor(((2 * pokemon.baseStats.speed + 31 + Math.floor(252 / 4)) * pokemon.level / 100) + 5) * 1.1);
 
   return (
     <div
-      className={`bg-card/90 border border-border rounded-xl p-3 backdrop-blur-sm shadow-lg
+      className={`group relative bg-card/90 border border-border rounded-xl p-3 backdrop-blur-sm shadow-lg
         ${isPlayer ? "w-64" : "w-64"}
       `}
       data-testid={`pokemon-info-${side}`}
@@ -55,6 +59,28 @@ export function PokemonInfo({ pokemon, side }: PokemonInfoProps) {
           })}
         </div>
       )}
+      <div className={`pointer-events-none absolute ${isPlayer ? "right-0 bottom-full mb-2" : "left-0 top-full mt-2"} z-50 hidden w-64 rounded-xl border border-border bg-card p-3 text-left shadow-2xl group-hover:block`}>
+        <div className="text-xs font-bold text-foreground mb-2">{pokemon.name}</div>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <div className="flex gap-1 items-center">
+            <span className="w-20 text-muted-foreground/70">Tipo</span>
+            <span className="flex gap-1">{pokemon.types.map(t => <TypeBadge key={t} type={t} size="xs" />)}</span>
+          </div>
+          {isPlayer ? (
+            <>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Item</span><span className="text-foreground">{item}</span></div>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Habilidade</span><span className="text-foreground">{ability}</span></div>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Tera Type</span><span className="text-foreground">{pokemon.teraType}</span></div>
+            </>
+          ) : (
+            <>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Item</span><span className="text-foreground">{item}</span></div>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Speed</span><span className="text-foreground">{speedMin} - {speedMax}</span></div>
+              <div><span className="inline-block w-20 text-muted-foreground/70">Tera Type</span><span className="text-foreground">{pokemon.terastallized ? pokemon.teraType : "Não revelado"}</span></div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

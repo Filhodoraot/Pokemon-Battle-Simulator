@@ -36,18 +36,49 @@ function makeSideLog(message: string): BattleLogEntry {
   return { id: Date.now() + Math.floor(Math.random() * 100000), message, type: "info" };
 }
 
+function TeamHoverCard({ pokemon, side }: { pokemon: BattlePokemon; side: "player" | "opponent" }) {
+  const isPlayer = side === "player";
+  const item = pokemon.item && pokemon.item !== "none" ? pokemon.item : "Sem item";
+  const speedMin = Math.floor(((2 * pokemon.baseStats.speed) * pokemon.level / 100) + 5);
+  const speedMax = Math.floor(Math.floor(((2 * pokemon.baseStats.speed + 31 + Math.floor(252 / 4)) * pokemon.level / 100) + 5) * 1.1);
+
+  return (
+    <div className="pointer-events-none absolute left-full top-0 z-50 ml-2 hidden w-64 rounded-xl border border-border bg-card p-3 shadow-2xl group-hover:block">
+      <div className="font-bold text-xs text-foreground mb-2">{pokemon.name}</div>
+      <div className="space-y-1 text-xs text-muted-foreground">
+        <div><span className="inline-block w-20 text-muted-foreground/70">Tipo</span><span className="text-foreground">{pokemon.types.join(" / ")}</span></div>
+        {isPlayer ? (
+          <>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Item</span><span className="text-foreground">{item}</span></div>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Habilidade</span><span className="text-foreground">{pokemon.ability ?? "Não informada"}</span></div>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Tera Type</span><span className="text-foreground">{pokemon.teraType}</span></div>
+          </>
+        ) : (
+          <>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Item</span><span className="text-foreground">{item}</span></div>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Speed</span><span className="text-foreground">{speedMin} - {speedMax}</span></div>
+            <div><span className="inline-block w-20 text-muted-foreground/70">Tera Type</span><span className="text-foreground">{pokemon.terastallized ? pokemon.teraType : "Não revelado"}</span></div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function TeamPanel({
   title,
   team,
   activeIndex,
   canSwitch,
   onSwitch,
+  side,
 }: {
   title: string;
   team: BattlePokemon[];
   activeIndex: number;
   canSwitch: boolean;
   onSwitch: (index: number) => void;
+  side: "player" | "opponent";
 }) {
   return (
     <div className="rounded-2xl border border-border bg-card/70 p-3">
@@ -61,7 +92,7 @@ function TeamPanel({
               key={`${pokemon.id}-${index}`}
               onClick={() => onSwitch(index)}
               disabled={!canSwitch || active || fainted}
-              className={`w-full text-left rounded-xl border p-2 transition-colors ${
+              className={`group relative w-full text-left rounded-xl border p-2 transition-colors ${
                 active
                   ? "border-primary bg-primary/15"
                   : fainted
@@ -88,6 +119,7 @@ function TeamPanel({
                   <HPBar current={pokemon.currentHp} max={pokemon.maxHp} />
                 </div>
               </div>
+              <TeamHoverCard pokemon={pokemon} side={side} />
             </button>
           );
         })}
@@ -323,7 +355,7 @@ export function BattleArena({
       setPendingPlayerAction(null);
       setPendingOpponentAction(null);
       setIsAnimating(false);
-    }, 350);
+    }, 900);
   }
 
   function submitCpuAction(action: BattleAction) {
@@ -420,8 +452,8 @@ export function BattleArena({
 
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)_300px] gap-3 p-3 max-w-[1600px] mx-auto w-full">
         <aside className="space-y-3 order-2 xl:order-1">
-          <TeamPanel title="Seu time" team={playerBattleTeam} activeIndex={activePlayerIndex} canSwitch={playerCanSwitch} onSwitch={(index) => submitAction("player", { type: "switch", targetIndex: index })} />
-          <TeamPanel title="Time adversário" team={opponentBattleTeam} activeIndex={activeOpponentIndex} canSwitch={opponentCanSwitch} onSwitch={(index) => submitAction("opponent", { type: "switch", targetIndex: index })} />
+          <TeamPanel title="Seu time" team={playerBattleTeam} activeIndex={activePlayerIndex} canSwitch={playerCanSwitch} side="player" onSwitch={(index) => submitAction("player", { type: "switch", targetIndex: index })} />
+          <TeamPanel title="Time adversário" team={opponentBattleTeam} activeIndex={activeOpponentIndex} canSwitch={opponentCanSwitch} side="opponent" onSwitch={(index) => submitAction("opponent", { type: "switch", targetIndex: index })} />
         </aside>
 
         <main className="flex flex-col gap-3 order-1 xl:order-2">

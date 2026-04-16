@@ -3,6 +3,7 @@
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+The main product is a Pokémon Battle Simulator with a React/Vite frontend in `artifacts/pokemon-battle` and an Express + Socket.IO backend in `artifacts/api-server`.
 
 ## Stack
 
@@ -25,3 +26,13 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Pokemon Battle Simulator Notes
+
+- Frontend artifact: `artifacts/pokemon-battle`
+- API/WebSocket artifact: `artifacts/api-server`
+- Accounts are simple local browser accounts stored in `localStorage`; saved teams are tied to the local username.
+- The home screen has separate modes for `1v1 CPU`, `Team Builder`, `1v1 Local`, and `Jogar Online`; the old quick battle mode was removed from the main menu.
+- The battle UI shows HP percentages, richer hover details, slower turn resolution, and more detailed battle log damage messages.
+- Custom Pokémon added: `Henrique` and `Henrique-colossus`, using uploaded image assets and custom abilities `Aura Farm` and `Spiny Body`.
+- The API server attaches Socket.IO at `/socket.io`; the API artifact also routes `/socket.io` for online lobby connections.

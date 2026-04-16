@@ -105,6 +105,7 @@ export interface Pokemon {
   evs?: EVs;
   item?: string;
   ability?: string;
+  abilities?: string[];
   nickname?: string;
   teraType?: PokemonType;
 }
@@ -123,6 +124,8 @@ export interface BattlePokemon extends Pokemon {
   originalTypes: [PokemonType] | [PokemonType, PokemonType];
   teraType: PokemonType;
   terastallized: boolean;
+  auraFarmLockTurns?: number;
+  auraFarmSource?: string;
 }
 
 export interface BattleState {

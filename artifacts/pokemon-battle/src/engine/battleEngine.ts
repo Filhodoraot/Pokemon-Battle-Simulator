@@ -74,6 +74,8 @@ export function createBattlePokemon(pokemon: Pokemon): BattlePokemon {
     originalTypes: pokemon.types,
     teraType: pokemon.teraType ?? pokemon.types[0],
     terastallized: false,
+    auraFarmLockTurns: 0,
+    auraFarmSource: undefined,
   };
 }
 
@@ -245,28 +247,28 @@ function applyEndOfTurnEffects(
   if (p.status === "burn") {
     const dmg = Math.max(1, Math.floor(p.maxHp / 16));
     p = { ...p, currentHp: Math.max(0, p.currentHp - dmg) };
-    logs.push(makeLog(`${name} is hurt by its burn!`, "status"));
+    logs.push(makeLog(`${name} is hurt by its burn! (${dmg} HP, ${Math.round((dmg / p.maxHp) * 100)}%)`, "status"));
   } else if (p.status === "poison") {
     const dmg = Math.max(1, Math.floor(p.maxHp / 8));
     p = { ...p, currentHp: Math.max(0, p.currentHp - dmg) };
-    logs.push(makeLog(`${name} is hurt by poison!`, "status"));
+    logs.push(makeLog(`${name} is hurt by poison! (${dmg} HP, ${Math.round((dmg / p.maxHp) * 100)}%)`, "status"));
   } else if (p.status === "badly_poisoned") {
     const turns = p.badlyPoisonedTurns + 1;
     const dmg = Math.max(1, Math.floor((p.maxHp * turns) / 16));
     p = { ...p, currentHp: Math.max(0, p.currentHp - dmg), badlyPoisonedTurns: turns };
-    logs.push(makeLog(`${name} is hurt by poison!`, "status"));
+    logs.push(makeLog(`${name} is hurt by poison! (${dmg} HP, ${Math.round((dmg / p.maxHp) * 100)}%)`, "status"));
   }
 
   if (weather === "sandstorm" && !p.types.includes("Rock") && !p.types.includes("Steel") && !p.types.includes("Ground")) {
     const dmg = Math.max(1, Math.floor(p.maxHp / 16));
     p = { ...p, currentHp: Math.max(0, p.currentHp - dmg) };
-    logs.push(makeLog(`${name} is buffeted by the sandstorm!`, "weather"));
+    logs.push(makeLog(`${name} is buffeted by the sandstorm! (${dmg} HP)`, "weather"));
   }
 
   if (weather === "hail" && !p.types.includes("Ice")) {
     const dmg = Math.max(1, Math.floor(p.maxHp / 16));
     p = { ...p, currentHp: Math.max(0, p.currentHp - dmg) };
-    logs.push(makeLog(`${name} is buffeted by the hail!`, "weather"));
+    logs.push(makeLog(`${name} is buffeted by the hail! (${dmg} HP)`, "weather"));
   }
 
   return p;
@@ -302,6 +304,16 @@ export function executeTurn(
   let weatherTurns = state.weatherTurns;
   let playerTeraUsed = state.playerTeraUsed;
   let opponentTeraUsed = state.opponentTeraUsed;
+
+  if (player.ability === "Aura Farm" && opponent.auraFarmSource !== player.id) {
+    opponent = { ...opponent, auraFarmLockTurns: 3, auraFarmSource: player.id };
+    logs.push(makeLog(`${player.name}'s Aura Farm trapped ${opponent.name}! ${opponent.name} can't attack for 3 turns.`, "status"));
+  }
+
+  if (opponent.ability === "Aura Farm" && player.auraFarmSource !== opponent.id) {
+    player = { ...player, auraFarmLockTurns: 3, auraFarmSource: opponent.id };
+    logs.push(makeLog(`${opponent.name}'s Aura Farm trapped ${player.name}! ${player.name} can't attack for 3 turns.`, "status"));
+  }
 
   if (playerTerastallize && !playerTeraUsed) {
     player = terastallize(player, logs, player.name);
@@ -342,6 +354,12 @@ export function executeTurn(
     isAttackerPlayer: boolean
   ): { attacker: BattlePokemon; defender: BattlePokemon } {
     if (!move) return { attacker, defender };
+
+    if ((attacker.auraFarmLockTurns ?? 0) > 0) {
+      const turnsLeft = attacker.auraFarmLockTurns ?? 0;
+      logs.push(makeLog(`${attackerName} can't attack because of Aura Farm! (${turnsLeft} turn${turnsLeft === 1 ? "" : "s"} left)`, "status"));
+      return { attacker: { ...attacker, auraFarmLockTurns: Math.max(0, turnsLeft - 1) }, defender };
+    }
 
     if (attacker.status === "sleep") {
       const shouldWake = Math.random() < 0.33;
@@ -432,7 +450,12 @@ export function executeTurn(
     }
 
     defender = { ...defender, currentHp: Math.max(0, defender.currentHp - damage) };
-    logs.push(makeLog(`${defenderName} took ${damage} damage!`, "damage"));
+    logs.push(makeLog(`${defenderName} took ${damage} damage (${Math.round((damage / defender.maxHp) * 100)}%)!`, "damage"));
+
+    if (defender.ability === "Spiny Body" && move.category === "Physical" && damage > 0) {
+      attacker = { ...attacker, currentHp: Math.max(0, attacker.currentHp - damage) };
+      logs.push(makeLog(`${defenderName}'s Spiny Body dealt ${damage} damage back to ${attackerName}!`, "damage"));
+    }
 
     if (move.recoilPercent) {
       const recoil = Math.max(1, Math.floor(damage * move.recoilPercent / 100));

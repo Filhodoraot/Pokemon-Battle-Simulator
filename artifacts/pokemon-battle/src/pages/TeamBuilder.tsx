@@ -41,6 +41,14 @@ const COLOR_MAP: Record<StatColor, string> = {
 
 const ALL_MOVES = Object.values(MOVES).sort((a, b) => a.name.localeCompare(b.name));
 
+export interface SavedTeam {
+  id: string;
+  name: string;
+  pokemon: Pokemon[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 interface EditedPokemon extends Pokemon {
   ivs: IVs;
   evs: EVs;
@@ -57,6 +65,8 @@ function makeEdited(p: Pokemon): EditedPokemon {
     evs: p.evs ?? { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 },
     nature: p.nature ?? "Hardy",
     item: p.item ?? "none",
+    ability: p.ability ?? p.abilities?.[0] ?? "No Ability",
+    abilities: p.abilities ?? (p.ability ? [p.ability] : ["No Ability"]),
     nickname: p.nickname ?? "",
     teraType: p.teraType ?? p.types[0],
   };
@@ -190,6 +200,19 @@ function ItemSelector({ item, onChange }: { item: string; onChange: (id: string)
   );
 }
 
+function AbilitySelector({ pokemon, onChange }: { pokemon: EditedPokemon; onChange: (ability: string) => void }) {
+  const options = Array.from(new Set(pokemon.abilities?.length ? pokemon.abilities : pokemon.ability ? [pokemon.ability] : ["No Ability"]));
+  return (
+    <select
+      value={pokemon.ability ?? options[0]}
+      onChange={e => onChange(e.target.value)}
+      className="w-full px-2 py-1.5 rounded border border-border bg-muted/30 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+    >
+      {options.map(ability => <option key={ability} value={ability}>{ability}</option>)}
+    </select>
+  );
+}
+
 function EVIVRow({
   stat, base, ev, iv, pokemon, onChange,
 }: {
@@ -300,7 +323,7 @@ function PokemonEditor({
               {pokemon.types.map(t => <TypeBadge key={t} type={t} size="sm" />)}
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <div>
               <label className="text-[9px] uppercase tracking-wider text-muted-foreground block mb-0.5">Item</label>
               <ItemSelector item={pokemon.item} onChange={id => onUpdate({ ...pokemon, item: id })} />
@@ -330,13 +353,16 @@ function PokemonEditor({
                 {POKEMON_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
               </select>
             </div>
-          </div>
-          {pokemon.ability && (
-            <div className="text-xs text-muted-foreground">
-              <span className="text-muted-foreground/60">Ability: </span>
-              <span className="font-medium text-foreground">{pokemon.ability}</span>
+            <div>
+              <label className="text-[9px] uppercase tracking-wider text-muted-foreground block mb-0.5">Ability</label>
+              <AbilitySelector pokemon={pokemon} onChange={ability => onUpdate({ ...pokemon, ability })} />
             </div>
-          )}
+          </div>
+          <div className="text-[10px] text-muted-foreground">
+            {pokemon.abilities && pokemon.abilities.length > 1
+              ? "Habilidades disponíveis encontradas para escolha."
+              : "Só encontrei uma habilidade nos dados importados para este Pokémon."}
+          </div>
         </div>
         <button onClick={onRemove}
           className="text-muted-foreground hover:text-red-400 transition-colors cursor-pointer px-1 text-lg shrink-0"
@@ -495,9 +521,13 @@ function TeamSlotButton({
 interface TeamBuilderProps {
   onStartBattle: (playerTeam: Pokemon[], opponentTeam: Pokemon[]) => void;
   onBack: () => void;
+  savedTeams?: SavedTeam[];
+  currentUser?: string | null;
+  onSaveTeam?: (team: SavedTeam) => void;
+  purpose?: "battle" | "manage";
 }
 
-export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
+export function TeamBuilder({ onStartBattle, onBack, savedTeams = [], currentUser = null, onSaveTeam, purpose = "battle" }: TeamBuilderProps) {
   const [mode, setMode] = useState<"player" | "opponent">("player");
   const [playerTeam, setPlayerTeam] = useState<(EditedPokemon | null)[]>([null, null, null, null, null, null]);
   const [opponentTeam, setOpponentTeam] = useState<(EditedPokemon | null)[]>([null, null, null, null, null, null]);
@@ -505,6 +535,9 @@ export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState<BattleFormat>("Uber");
   const [typeFilter, setTypeFilter] = useState<string>("All");
+  const [teamName, setTeamName] = useState("Untitled Team");
+  const [loadedTeamId, setLoadedTeamId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState("");
 
   const activeTeam = mode === "player" ? playerTeam : opponentTeam;
   const setActiveTeam = mode === "player" ? setPlayerTeam : setOpponentTeam;
@@ -561,6 +594,41 @@ export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
   const opponentPokemon = opponentTeam.filter(Boolean) as EditedPokemon[];
   const canBattle = playerPokemon.length > 0 && opponentPokemon.length > 0;
 
+  function fillTeamSlots(team: Pokemon[]): (EditedPokemon | null)[] {
+    return [...team.map(makeEdited), null, null, null, null, null, null].slice(0, 6);
+  }
+
+  function loadSavedTeam(team: SavedTeam) {
+    setActiveTeam(fillTeamSlots(team.pokemon) as typeof activeTeam);
+    setTeamName(team.name);
+    setLoadedTeamId(team.id);
+    setSelectedSlot(0);
+    setSaveStatus(`Time "${team.name}" carregado.`);
+  }
+
+  function saveActiveTeam() {
+    const pokemon = activeTeam.filter(Boolean) as EditedPokemon[];
+    if (!pokemon.length) {
+      setSaveStatus("Adicione pelo menos um Pokémon antes de salvar.");
+      return;
+    }
+    if (!currentUser || !onSaveTeam) {
+      setSaveStatus("Faça login ou crie uma conta para salvar times.");
+      return;
+    }
+    const now = Date.now();
+    const team: SavedTeam = {
+      id: loadedTeamId ?? `team-${now}`,
+      name: teamName.trim() || "Untitled Team",
+      pokemon,
+      createdAt: now,
+      updatedAt: now,
+    };
+    onSaveTeam(team);
+    setLoadedTeamId(team.id);
+    setSaveStatus(`Time "${team.name}" salvo na conta ${currentUser}.`);
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col" style={{ maxHeight: "100vh" }}>
       {/* ── Header ────────────────────────────────────────── */}
@@ -569,7 +637,7 @@ export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
           className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded hover:bg-muted transition-colors cursor-pointer shrink-0">
           ← Voltar
         </button>
-        <span className="font-bold text-primary text-sm shrink-0">⚡ Team Builder</span>
+        <span className="font-bold text-primary text-sm shrink-0">⚡ {purpose === "manage" ? "Team Builder" : "Selecionar Times"}</span>
 
         {/* Mode toggle */}
         <div className="flex rounded-lg overflow-hidden border border-border text-xs font-semibold ml-2">
@@ -583,6 +651,35 @@ export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
           </button>
         </div>
 
+        <div className="ml-2 flex items-center gap-1">
+          <input
+            value={teamName}
+            onChange={e => setTeamName(e.target.value)}
+            className="w-36 rounded border border-border bg-muted/40 px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            placeholder="Nome do time"
+          />
+          <button
+            onClick={saveActiveTeam}
+            className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+          >
+            Salvar
+          </button>
+        </div>
+
+        {savedTeams.length > 0 && (
+          <select
+            value=""
+            onChange={e => {
+              const team = savedTeams.find(saved => saved.id === e.target.value);
+              if (team) loadSavedTeam(team);
+            }}
+            className="ml-1 max-w-44 rounded border border-border bg-muted/40 px-2 py-1.5 text-xs text-foreground focus:outline-none cursor-pointer"
+          >
+            <option value="">Carregar time salvo</option>
+            {savedTeams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>
+        )}
+
         {/* Team slots */}
         <div className="flex items-center gap-1 ml-2">
           {[0, 1, 2, 3, 4, 5].map(i => (
@@ -595,14 +692,17 @@ export function TeamBuilder({ onStartBattle, onBack }: TeamBuilderProps) {
           ))}
         </div>
 
-        <div className="ml-auto">
-          <button
-            onClick={() => canBattle && onStartBattle(playerPokemon, opponentPokemon)}
-            disabled={!canBattle}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all
-              ${canBattle ? "bg-primary text-primary-foreground hover:brightness-110 cursor-pointer shadow-lg shadow-primary/30" : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"}`}>
-            ⚔️ Batalhar!
-          </button>
+        <div className="ml-auto flex items-center gap-2">
+          {saveStatus && <span className="hidden xl:block max-w-60 truncate text-[10px] text-muted-foreground">{saveStatus}</span>}
+          {purpose === "battle" && (
+            <button
+              onClick={() => canBattle && onStartBattle(playerPokemon, opponentPokemon)}
+              disabled={!canBattle}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all
+                ${canBattle ? "bg-primary text-primary-foreground hover:brightness-110 cursor-pointer shadow-lg shadow-primary/30" : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"}`}>
+              ⚔️ Batalhar!
+            </button>
+          )}
         </div>
       </header>
 

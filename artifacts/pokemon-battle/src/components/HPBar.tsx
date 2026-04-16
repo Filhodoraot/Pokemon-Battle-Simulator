@@ -3,9 +3,10 @@ interface HPBarProps {
   max: number;
   showNumbers?: boolean;
   animated?: boolean;
+  showPercent?: boolean;
 }
 
-export function HPBar({ current, max, showNumbers = false, animated = true }: HPBarProps) {
+export function HPBar({ current, max, showNumbers = false, animated = true, showPercent = true }: HPBarProps) {
   const pct = Math.max(0, Math.min(100, (current / max) * 100));
   const barClass = pct > 50 ? "hp-bar-high" : pct > 20 ? "hp-bar-med" : "hp-bar-low";
 
@@ -22,6 +23,11 @@ export function HPBar({ current, max, showNumbers = false, animated = true }: HP
         {showNumbers && (
           <span className="text-xs font-mono text-foreground/70 shrink-0 min-w-[60px] text-right">
             {current}/{max}
+          </span>
+        )}
+        {showPercent && (
+          <span className="text-xs font-mono text-foreground/70 shrink-0 min-w-[42px] text-right">
+            {Math.round(pct)}%
           </span>
         )}
       </div>

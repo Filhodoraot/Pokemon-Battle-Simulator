@@ -1,0 +1,62 @@
+Pasted-Prompt-final-Chat-preciso-que-voc-implemente-e-corrija-_1776303358514.txt
+Prompt final:
+
+Chat, preciso que você implemente e corrija os seguintes pontos no sistema de batalha Pokémon:
+
+Interface / HUD
+Adicione a porcentagem de HP (%) ao lado da barra de vida de cada Pokémon.
+Ao passar o mouse sobre meu Pokémon (em batalha), mostrar:
+Item
+Tipo
+Habilidade
+Tera Type
+Também deve ser possível visualizar essas informações (incluindo Tera Type) nos Pokémon:
+Que estão fora da batalha (no time)
+Tanto do jogador quanto do adversário (respeitando limitações do adversário)
+Pokémon adversário
+Ao passar o mouse, não mostrar todas as informações.
+Mostrar apenas:
+Tipo
+Item
+Speed mínima e máxima possível
+Tera Type (apenas se já tiver sido revelado/ativado)
+
+Sistema de habilidades
+Cada Pokémon deve ter suas habilidades disponíveis para escolha.
+Não tenho banco de dados:
+Tente buscar automaticamente
+Se não encontrar, me avise
+
+Animações
+Os turnos estão rápidos demais
+→ Adicione animações mais suaves e com tempo adequado
+
+Log de batalha (chat)
+Melhorar o detalhamento:
+Mostrar dano causado (valor ou %)
+Informar eventos do turno (status, efeitos, ativações, etc.)
+
+Modo online (BUG)
+Corrigir erro onde ao criar sala fica carregando infinitamente
+
+Modos de jogo
+Renomear “Team Builder” → “1v1 CPU”
+Criar um Team Builder separado, onde:
+O jogador monta times
+Pode usar esses times em qualquer modo
+Remover o modo “Quick Battle”
+
+Sistema de contas
+Criar sistema de login simples:
+Nome de usuário
+Senha
+Exemplo:
+Nome: Filhodorato
+Senha: 1234
+Os times criados devem ficar salvos na conta, igual ao Pokémon Showdown
+
+vou te mandar algumas fotos de como os times ficam salvos no pokemon shwdown
+
+e adicione eses dois pokemons que vou te mandar o da sprite que é so um stickman se chama Henrique ele é tipo normal e pode ter qualquer golpe, coloque a habilidade dele de aura farm que faz qualquer pokemon em campo n conseguir atacar por 3 turnos o henrique tem todos os status iguais ao do pokemon shedinja tirando a havbilidade dele de aura farm q
+
+o outro é Henrique-colossus e é tipo dark e normal e pd ter qualquer golpe tbm, ele pode a habilidade aura farm também mas ele pode usar a habilidade spiny body que faz todo pokemon que atacar ele com um golpe corpo a corpo receber todo dano que deu nele
